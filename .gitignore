@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.verify.lock
+*.log
+_pgdata*/
+_*.json
+_*.txt
+report/

@@ -1,0 +1,189 @@
+{
+  "object": "receivable_plan",
+  "object_label": "回款计划",
+  "note": "回款计划 = 合同的一个收款期次。一行 = 一期应收，实收可多次累加到同一行。",
+  "common_columns": [
+    {
+      "name": "id",
+      "type": "uuid",
+      "required": true,
+      "desc": "主键，UUID v4"
+    },
+    {
+      "name": "org_id",
+      "type": "uuid",
+      "required": true,
+      "desc": "组织标识，数据隔离的第一层"
+    },
+    {
+      "name": "site_id",
+      "type": "uuid",
+      "required": true,
+      "desc": "站点标识，数据范围的第二层"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamptz",
+      "required": true,
+      "desc": "创建时间"
+    },
+    {
+      "name": "created_by",
+      "type": "uuid",
+      "required": true,
+      "desc": "创建人"
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamptz",
+      "required": true,
+      "desc": "最后更新时间"
+    },
+    {
+      "name": "deleted_at",
+      "type": "timestamptz",
+      "required": false,
+      "desc": "软删除时间，非空即视为已删除，列表与详情均不返回"
+    }
+  ],
+  "business_columns": [
+    {
+      "name": "contract_id",
+      "type": "uuid",
+      "required": true,
+      "label": "关联合同",
+      "desc": "所属合同主键。一个合同对应多期回款计划，合同作废时其下计划一并软删除"
+    },
+    {
+      "name": "installment_no",
+      "type": "integer",
+      "required": true,
+      "label": "期次",
+      "desc": "第几期，从 1 开始，同一合同内唯一且连续，不允许跳号"
+    },
+    {
+      "name": "due_date",
+      "type": "date",
+      "required": true,
+      "label": "应收日期",
+      "desc": "本期的约定收款日。逾期天数的计算基准，不随实收变动"
+    },
+    {
+      "name": "receivable_fen",
+      "type": "integer",
+      "required": true,
+      "label": "应收金额（分）",
+      "desc": "本期应收，单位为分，非负整数。一期一经确定不再改动；确需调整走合同变更生成新版本"
+    },
+    {
+      "name": "received_fen",
+      "type": "integer",
+      "required": true,
+      "label": "实收金额（分）",
+      "desc": "本期累计实收，单位为分，非负整数，默认 0。多次部分付款时逐笔累加，只增不减"
+    },
+    {
+      "name": "received_date",
+      "type": "date",
+      "required": false,
+      "label": "实收日期",
+      "desc": "最近一笔收款的实际到账日。未收款时为空"
+    },
+    {
+      "name": "payment_type",
+      "type": "enum",
+      "required": true,
+      "label": "款项类型",
+      "enum_ref": "payment_type",
+      "desc": "本期货款的业务性质，决定计入收入还是负债"
+    },
+    {
+      "name": "invoice_status",
+      "type": "enum",
+      "required": true,
+      "label": "开票状态",
+      "enum_ref": "invoice_status",
+      "desc": "开票流程所处环节，默认未开票"
+    },
+    {
+      "name": "invoice_no",
+      "type": "varchar(32)",
+      "required": false,
+      "label": "发票号码",
+      "desc": "已开票时必填，未开票与已申请时为空；同一纳税人下唯一"
+    },
+    {
+      "name": "overdue_days",
+      "type": "integer",
+      "required": false,
+      "label": "逾期天数（系统计算）",
+      "computed": true,
+      "desc": "由系统按 due_date 与基准日计算，不落库存值，随查询时点变化。口径见 docs/payment_rules.md 第 2 节"
+    },
+    {
+      "name": "reminder_log",
+      "type": "jsonb",
+      "required": false,
+      "label": "提醒记录",
+      "desc": "提醒流水数组，每条含 {sent_at, channel, result, operator_id}。只追加不修改"
+    },
+    {
+      "name": "remark",
+      "type": "text",
+      "required": false,
+      "label": "备注",
+      "desc": "自由文本，用于记录线下沟通要点，不超过 500 字"
+    }
+  ],
+  "enums": {
+    "payment_type": {
+      "label": "款项类型",
+      "values": [
+        {
+          "code": "membership_fee",
+          "label": "会籍费",
+          "desc": "会员取得会籍资格所付费用，计入递延收益后在会籍期内摊销"
+        },
+        {
+          "code": "rent",
+          "label": "租金",
+          "desc": "使用场地所付租金，按月计入收入"
+        },
+        {
+          "code": "service_fee",
+          "label": "服务费",
+          "desc": "增值服务所付费用，服务完成时计入收入"
+        },
+        {
+          "code": "deposit",
+          "label": "押金",
+          "desc": "履约保证金，属负债不属收入，退还会员时冲减"
+        }
+      ]
+    },
+    "invoice_status": {
+      "label": "开票状态",
+      "values": [
+        {
+          "code": "not_invoiced",
+          "label": "未开票",
+          "desc": "尚未发起开票申请"
+        },
+        {
+          "code": "applied",
+          "label": "已申请",
+          "desc": "已向税务系统提交开票申请，尚未取得发票号码"
+        },
+        {
+          "code": "invoiced",
+          "label": "已开票",
+          "desc": "已取得发票号码，invoice_no 必填"
+        }
+      ]
+    }
+  },
+  "scope_boundary": {
+    "records": "仅记录本项目向会员收取的应收与实收款项",
+    "not_records": "不记录会员之间的任何交易资金——会员之间若发生转让、转租、合作分成等资金往来，一律不进本对象，本对象既不做代收也不做托管"
+  }
+}
