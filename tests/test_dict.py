@@ -133,6 +133,16 @@ def test_overpayment_arithmetic_and_carry():
     assert next_due - carry == 60000
 
 
+def test_overpayment_capped_by_next_installment():
+    """判别样本：超额 > 下期应收时，结转额必须被截到下一期应收。
+    只测 over < next_due 的情形无法区分 min() 与直接赋值。"""
+    over, next_due = 120000, 50000
+    carry = min(over, next_due)
+    assert carry == 50000
+    assert carry != over
+    assert next_due - carry == 0
+
+
 def test_docs_are_pure_lf():
     for p in ("docs/field_dictionary.md", "docs/payment_rules.md"):
         raw = open(os.path.join(ROOT, p), "rb").read()

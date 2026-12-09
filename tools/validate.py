@@ -54,6 +54,16 @@ def overdue_days(due, base, settled=None):
     return max(0, (end - due).days)
 
 
+def carry_to_next(over_fen, next_due_fen):
+    """超额结转额：取 min(超额, 下期应收)，多出的转预收挂账。
+
+    ★ 抽成单一函数是刻意的：V28 与 V28b 两条断言必须走同一处代码，
+      否则「把 min 改成直接赋值」这个变异只有一条能抓到、另一条抓不到，
+      会出现「变异 MISSED」而实际是两处各写一份、只改到其中一处。
+    """
+    return min(over_fen, next_due_fen)
+
+
 def workday_overdue(due, base):
     """反面对照：按工作日算（用于证明本实现确实按自然日）。"""
     n = 0
@@ -275,13 +285,26 @@ def extras(fd, md_d, md_r):
     check(over == 20000 and over > 0, "V27 [范围]",
           "超额额 = 实收 - 应收", "120000 - 100000 = %d 分" % over)
 
-    # V28 超额结转后下一期实收
+    # V28 超额结转后下一期实收（over < 下期应收 的情形）
     next_due = 80000
-    carry = min(over, next_due)
+    carry = carry_to_next(over, next_due)
     left = next_due - carry
     check(carry == 20000 and left == 60000, "V28 [范围]",
           "超额优先结转下一期，结转额取 min(超额, 下期应收)",
           "结转=%d，下期尚欠=%d" % (carry, left))
+
+    # V28b ★ 判别样本：超额 > 下期应收 时，min 必须截到下一期应收。
+    #   只测 over < next_due 的那种，min(over, next_due) 与直接取 over 结果相同，
+    #   「结转不取 min」这个变异永远不会被发现（实测 M05 因此 MISSED）。
+    #   这里 over2=120000 > next_due2=50000：正确结转 50000、下期归零；
+    #   若写成 carry = over2，则结转 120000、下期变成 -70000。
+    over2, next2 = 120000, 50000
+    carry2 = carry_to_next(over2, next2)
+    left2 = next2 - carry2
+    check(carry2 == 50000 and left2 == 0 and carry2 != over2, "V28b [范围]",
+          "超额大于下期应收时，结转额被截到下一期应收（不是全额结转）",
+          "超额=%d 下期应收=%d -> 结转=%d，下期尚欠=%d（若全额结转会得 -70000）"
+          % (over2, next2, carry2, left2))
 
     # V29 两份交付物存在且非空
     for path, name, vid in ((MD_DICT, "字段字典", "V29"), (MD_RULES, "部分付款与超额付款规则说明", "V30")):

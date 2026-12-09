@@ -22,7 +22,7 @@ NAME = "s1_dd_009_receivable_field_dict.zip"
 SKIP_DIRS = {".git", "dist", "__pycache__", ".pytest_cache", ".hypothesis", ".mypy_cache",
              "report"}
 SKIP_PREFIX = ("_mut", "_probe", "_tmp", "_verify", "_pull", "_fresh", "_bak", "_sol", "_msg")
-KEEP_NAMES = {"__init__.py", "__main__.py"}
+KEEP_NAMES = {"__init__.py", "__main__.py", "_mutlib.py"}
 REPO_FILES = {".gitignore", ".gitattributes", "SHA256SUMS"}
 SKIP_EXT = {".pyc", ".log", ".zip", ".bak"}
 SUMS_SKIP_EXT = {".png", ".xlsx"}      # 渲染产物，换平台字节会变

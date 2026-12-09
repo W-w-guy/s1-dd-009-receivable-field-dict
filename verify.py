@@ -93,7 +93,7 @@ def main():
              "-o", "addopts="], timeout=180)
     out = (r.stdout or "") + (r.stderr or "")
     n = len(re.findall(r"\bPASSED\b", out))
-    rec(r.returncode == 0 and n == 19, "pytest  %d passed" % n, "期望 19")
+    rec(r.returncode == 0 and n == 20, "pytest  %d passed" % n, "期望 20")
 
     # ---------------- 生成幂等 ----------------
     print("=" * 74)
@@ -115,7 +115,7 @@ def main():
         print("[SKIP] 变异自测  --fast")
     else:
         rc, sout = run_stream([sys.executable, "-u", "tools/selftest.py"],
-                              note="19 轮变异，约 90 秒")
+                              note="变异 6 轮 + 注入 17 轮，约 3 分钟")
         m = re.search(r"MUTATION (PASS|FAIL).*", sout)
         good = rc == 0 and "MISSED 0" in sout and "INVALID 0" in sout
         rec(good, "变异测试  " + (m.group(0) if m else "无汇总行"))
@@ -176,7 +176,7 @@ def main():
                 continue
             p = os.path.join(dp, fn)
             rel = os.path.relpath(p, HERE)
-            if rel == os.path.join("verify.py") or "validate.py" == fn or "selftest.py" == fn:
+            if rel == os.path.join("verify.py") or fn in ("validate.py", "selftest.py", "mutate.py", "inject.py", "_mutlib.py"):
                 # 这三个文件里含正则字面量与示例号码，属检测器自身
                 continue
             scanned += 1
