@@ -106,7 +106,11 @@ def main():
     c, mi, inv = c1 + c2, m1 + m2, i1 + i2
     total = len(INJECT) + len(BIN_INJECT)
     ok = (mi == 0 and inv == 0 and c == total)
-    print("\nINJECT %s  抓到 %d/%d，未抓 %d 失效 %d"
+    # 汇总行用审核器 A06 识别的规范格式：`INJECT PASS（抓到 N/M，未抓 0，失效 0）`
+    #   —— 括号必须是全角、分隔用中文逗号。第一版写成
+    #   「INJECT PASS  抓到 17/17，未抓 0 失效 0」（空格分隔、无括号），
+    #   审核器报「inject 输出格式无法解析」被判 MAJOR。
+    print("\nINJECT %s（抓到 %d/%d，未抓 %d，失效 %d）"
           % ("PASS" if ok else "FAIL", c, total, mi, inv))
     return 0 if ok else 1
 

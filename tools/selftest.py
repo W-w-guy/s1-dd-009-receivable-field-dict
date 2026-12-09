@@ -38,7 +38,7 @@ def main():
     rci, outi = run("inject.py")
 
     mc = re.search(r"MUTATION (PASS|FAIL)\s+CAUGHT (\d+) / MISSED (\d+) / INVALID (\d+)", outm)
-    ic = re.search(r"INJECT (PASS|FAIL)\s+抓到 (\d+)/(\d+)，未抓 (\d+) 失效 (\d+)", outi)
+    ic = re.search(r"INJECT (PASS|FAIL)（抓到 (\d+)/(\d+)，未抓 (\d+)，失效 (\d+)）", outi)
     if not mc or not ic:
         print("\n[FAIL] 汇总行缺失：mutate=%s inject=%s" % (bool(mc), bool(ic)))
         return 2
